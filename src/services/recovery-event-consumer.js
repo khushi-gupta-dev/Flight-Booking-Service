@@ -167,8 +167,16 @@ async function handleDisruptionCreated(event) {
   }
 }
 
-async function connectRecoveryConsumer() {
+async function connectRecoveryConsumer({ onDisconnect } = {}) {
   const connection = await amqp.connect(rabbitUrl);
+  let disconnected = false;
+  const notifyDisconnect = () => {
+    if (disconnected) return;
+    disconnected = true;
+    if (typeof onDisconnect === "function") onDisconnect();
+  };
+  connection.on("error", notifyDisconnect);
+  connection.on("close", notifyDisconnect);
   const channel = await connection.createChannel();
   await channel.assertExchange(exchange, "topic", { durable: true });
   await channel.assertQueue(queueName, { durable: true });

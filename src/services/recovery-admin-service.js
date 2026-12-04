@@ -57,9 +57,23 @@ async function assignAlternative({ id, flightId, adminId, reason }) {
     throw new AppError("A manual alternative cannot be assigned in this case state.", StatusCodes.CONFLICT);
   }
   const booking = await db.Booking.findByPk(recoveryCase.bookingId);
+  if (!booking) throw new AppError("The booking for this recovery case was not found.", StatusCodes.NOT_FOUND);
+  if (!Number.isInteger(Number(flightId)) || Number(flightId) < 1) {
+    throw new AppError("Choose a valid replacement flight.", StatusCodes.BAD_REQUEST);
+  }
+  const originalResponse = await axios.get(`${serverConfig.FLIGHT_SERVICE}/api/v1/flights/${booking.flightId}`);
+  const originalFlight = originalResponse.data.data;
   const response = await axios.get(`${serverConfig.FLIGHT_SERVICE}/api/v1/flights/${flightId}`);
   const flight = response.data.data;
-  if (!flight || Number(flight.totalSeats) < Number(booking.noOfSeats) || new Date(flight.departureTime) <= new Date()) {
+  const expiresAt = recoveryCase.expiresAt ? new Date(recoveryCase.expiresAt) : null;
+  const flightDeparture = flight ? new Date(flight.departureTime) : null;
+  const sameRoute = flight && originalFlight
+    && flight.departureAirportId === originalFlight.departureAirportId
+    && flight.arrivalAirportId === originalFlight.arrivalAirportId;
+  if (!flight || !originalFlight || !sameRoute || Number(flight.id) === Number(booking.flightId)
+    || Number(flight.totalSeats) < Number(booking.noOfSeats)
+    || !flightDeparture || flightDeparture <= new Date()
+    || (expiresAt && flightDeparture > expiresAt)) {
     throw new AppError("The selected flight is unavailable for this booking.", StatusCodes.CONFLICT);
   }
   const [alternative] = await db.RecoveryAlternative.findOrCreate({

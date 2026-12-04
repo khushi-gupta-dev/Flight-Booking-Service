@@ -43,9 +43,25 @@ app.listen(serverConfig.PORT, async() => {
   try {
     await queue.connectQueue();
     logger.info("Connected to RabbitMQ queue noti-queue");
-    await connectRecoveryConsumer();
-    logger.info("Connected to RabbitMQ disruption recovery consumer");
   } catch (error) {
     logger.error(`RabbitMQ connection failed: ${error.message}`);
   }
+  let recoveryReconnectTimer;
+  const scheduleRecoveryReconnect = () => {
+    if (recoveryReconnectTimer) return;
+    recoveryReconnectTimer = setTimeout(() => {
+      recoveryReconnectTimer = undefined;
+      connectRecoveryWithRetry();
+    }, 5000);
+  };
+  const connectRecoveryWithRetry = async () => {
+    try {
+      await connectRecoveryConsumer({ onDisconnect: scheduleRecoveryReconnect });
+      logger.info("Connected to RabbitMQ disruption recovery consumer");
+    } catch (error) {
+      logger.error(`RabbitMQ recovery consumer connection failed: ${error.message}`);
+      scheduleRecoveryReconnect();
+    }
+  };
+  await connectRecoveryWithRetry();
 });

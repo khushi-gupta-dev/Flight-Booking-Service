@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "dev": "npx nodemon -L src/index.js"
+    "dev": "npx nodemon -L src/index.js",
+    "seed:demo": "node scripts/seed-demo-data.js",
+    "reset:demo": "node scripts/seed-demo-data.js --reset"
   },
   "author": "khushi gupta",
   "license": "ISC",

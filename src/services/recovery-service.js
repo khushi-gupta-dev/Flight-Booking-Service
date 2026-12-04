@@ -225,6 +225,19 @@ async function approveRecoveryCase({ id, userId, alternativeId, idempotencyKey }
     if (recoveryCase.status !== "awaiting_approval") {
       throw new AppError("This recovery case is no longer awaiting approval.", StatusCodes.CONFLICT);
     }
+    if (recoveryCase.expiresAt && new Date(recoveryCase.expiresAt) <= new Date()) {
+      await recoveryCase.update({ status: "failed" }, { transaction });
+      await db.RecoveryAuditEvent.create({
+        aggregateType: "recovery_case",
+        aggregateId: String(id),
+        eventType: "approval_expired",
+        actorType: "system",
+        actorId: null,
+        correlationId: `recovery-expired-${id}`,
+        payload: { expiresAt: recoveryCase.expiresAt },
+      }, { transaction });
+      throw new AppError("The approval deadline for this recovery case has passed.", StatusCodes.CONFLICT);
+    }
     const alternative = await db.RecoveryAlternative.findOne({
       where: { id: alternativeId, recoveryCaseId: id, status: "available" },
       transaction,
