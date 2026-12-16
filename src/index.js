@@ -13,7 +13,6 @@ const { bookingController } = require("./controllers");
 const CRON = require('./utils/common/cron-jobs');
 const { connectRecoveryConsumer } = require('./services/recovery-event-consumer');
 
-const axios = require("axios");
 const app = express();
 
 app.post('/webhooks/razorpay', express.raw({ type: 'application/json', limit: '1mb' }), bookingController.receiveRazorpayWebhook);
@@ -27,13 +26,6 @@ app.use("/api", apiRoutes);
 app.get("/", (req, res) => {
   res.send("Welcome to Flight Booking Service");
 });
-
-
-app.get("/callingFlightsService", async (req, res) => {
-  const response = await axios.get("http://flights_service:3001")
-  console.log("response from flight service", response.data);
-  return res.json({message:response.data})
-})
 
 // app.use("/bookingService/api", apiRoutes);
 // console.log(process.env);

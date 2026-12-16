@@ -11,10 +11,4 @@ const recoveryOperationRoutes = require("./recovery-operation-routes");
     router.use("/recovery-cases", recoveryRoutes);
     router.use("/recovery-operations", recoveryOperationRoutes);
 
-
-// router.get("/info", (req, res) => {
-//     res.send({
-//             msg:"ok"
-//         })
-//     })
 module.exports = router;
