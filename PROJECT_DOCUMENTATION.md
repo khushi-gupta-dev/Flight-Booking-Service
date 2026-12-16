@@ -14,6 +14,8 @@ history.
 
 ## Routes
 
+- `GET /` — service greeting.
+
 ### Bookings and payments
 
 - `POST /api/v1/bookings` — create an idempotent pending booking.
@@ -102,5 +104,8 @@ RAZORPAY_WEBHOOK_SECRET=...
 RAZORPAY_CURRENCY=INR
 ```
 
-Booking and flight databases are separate. The workflow is retry-safe but is
-not one distributed atomic transaction.
+Booking and flight data have separate service ownership. The checked-in
+development configs currently point both services at the MySQL database
+`Flights`, so their development data is not physically isolated. Configure
+separate databases if required for deployment. The workflow is retry-safe but
+is not one distributed atomic transaction.
